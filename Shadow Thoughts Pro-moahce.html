@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shadow Thoughts Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            -webkit-tap-highlight-color: transparent; 
+            background-color: #f8fafc; 
+            color: #1e293b; 
+            margin: 0; 
+            padding: 0; 
+        }
+
+        .gradient-canadian { background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%); }
+        .gradient-emerald { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .gradient-shadow { background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%); }
+        
+        .style-card { 
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
+            cursor: pointer; 
+            border: 2px solid transparent; 
+        }
+        
+        .style-card.active { 
+            border-color: #ef4444; 
+            background-color: #fef2f2; 
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        b { 
+            color: #e11d48; 
+            font-weight: 800; 
+            text-decoration: underline decoration-red-300; 
+            padding: 0 1px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        .recording-pulse { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 
+            0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.4); } 
+            70% { box-shadow: 0 0 0 15px rgba(225, 29, 72, 0); } 
+            100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); } 
+        }
+        
+        .visualizer-glow { filter: drop-shadow(0 0 8px rgba(225, 29, 72, 0.2)); }
+        
+        .pdf-mode { width: 800px !important; margin: 0 !important; padding: 40px !important; background: white !important; }
+        .pdf-mode .no-print { display: none !important; }
+    </style>
+</head>
+<body class="min-h-screen p-2 md:p-6 pb-20">
+    <div id="capture-area" class="max-w-5xl mx-auto bg-white rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200">
+        <div class="p-6 md:p-10 space-y-8">
+            
+            <header class="text-center space-y-2 border-b pb-6">
+                <h1 class="text-3xl md:text-5xl font-black text-slate-900 tracking-tighter uppercase">
+                    🇨🇦 SHADOW THOUGHTS <span class="text-red-600">PRO</span>
+                </h1>
+                <div class="space-y-1">
+                    <p class="text-slate-500 font-bold text-xs uppercase tracking-[0.3em]">Canadian Spoken Fluency Expert</p>
+                    <p class="text-slate-400 font-black text-[10px] uppercase tracking-[0.1em] border-t border-slate-100 pt-1 inline-block">Oxford Intermediate | English Grammar in Use | Speak Now 4</p>
+                </div>
+            </header>
+
+            <div id="setupView" class="py-12 text-center no-print">
+                <button id="initBtn" class="px-10 py-4 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-lg transition-all active:scale-95">
+                    Initialize System
+                </button>
+            </div>
+
+            <div id="mainView" class="hidden space-y-10">
+                <section class="no-print space-y-4">
+                    <h2 class="text-xl font-black uppercase tracking-tight text-slate-800">1. Original Voice Input</h2>
+                    <div class="bg-slate-50 rounded-3xl p-8 border-2 border-dashed border-slate-200 flex flex-col items-center">
+                        <canvas id="visualizer" class="w-full h-16 mb-6 visualizer-glow"></canvas>
+                        <button id="recordBtn" class="w-24 h-24 rounded-full gradient-canadian flex items-center justify-center text-white shadow-xl active:scale-90 transition-transform">
+                            <svg id="recordIcon" xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3-3z" /></svg>
+                        </button>
+                        <div class="mt-4 text-center">
+                            <p id="recordPrompt" class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tap to Capture Original Speech</p>
+                            <div id="statusIndicator" class="hidden mt-4">
+                                <p class="text-sm font-bold text-red-600 animate-pulse uppercase tracking-tight">Applying Textbook Standards & Generating Stressed Voice Text...</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div id="analysisContainer" class="hidden space-y-10">
+                    <section class="space-y-4">
+                         <h2 class="text-xl font-black uppercase tracking-tight text-slate-800">2. Original Transcription</h2>
+                         <div class="bg-slate-100 p-6 rounded-2xl border border-slate-200 italic text-slate-600 leading-relaxed shadow-inner" id="originalTranscript">
+                             Capturing speech...
+                         </div>
+                    </section>
+
+                    <section class="space-y-4">
+                        <div class="flex items-center justify-between no-print">
+                            <h2 class="text-xl font-black uppercase tracking-tight text-slate-800">3. Shadow Style Selection</h2>
+                            <span class="text-[10px] font-bold text-red-500 uppercase">Bold = Emphasis Stresses</span>
+                        </div>
+                        <div id="optionsGrid" class="flex flex-col gap-3"></div>
+                    </section>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="space-y-6">
+                            <div class="bg-slate-900 p-8 rounded-[2rem] text-white space-y-6 shadow-2xl no-print relative overflow-hidden border-4 border-slate-800">
+                                <div class="text-center relative z-10">
+                                    <h2 class="text-xl font-black text-white uppercase tracking-widest mb-2">SHADOW SPEAKING</h2>
+                                    <p id="activeStyleText" class="text-sm font-bold text-slate-300 leading-relaxed italic px-4">Select a style above</p>
+                                </div>
+                                
+                                <div class="h-20 w-full flex items-center justify-center bg-black/30 rounded-2xl overflow-hidden border border-white/5">
+                                    <canvas id="practiceVisualizer" class="w-full h-16 visualizer-glow"></canvas>
+                                </div>
+
+                                <div class="flex justify-center gap-6 relative z-10">
+                                    <div class="flex flex-col items-center gap-2">
+                                        <button id="practiceBtn" class="w-16 h-16 rounded-full gradient-emerald flex items-center justify-center text-white shadow-lg active:scale-95 transition-all">
+                                            <svg id="practiceIcon" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3-3z" /></svg>
+                                        </button>
+                                        <span class="text-[9px] font-black uppercase tracking-tighter text-emerald-400">Read Aloud</span>
+                                    </div>
+
+                                    <div class="flex flex-col items-center gap-2">
+                                        <button id="shadowBtn" class="w-20 h-20 rounded-full gradient-shadow flex items-center justify-center text-white shadow-2xl active:scale-95 transition-all">
+                                            <svg id="shadowIcon" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3-3z" /></svg>
+                                        </button>
+                                        <span class="text-[9px] font-black uppercase tracking-tighter text-indigo-400">Shadow Mode</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="historyContainer" class="bg-white border border-slate-200 rounded-[2rem] p-6 space-y-4 no-print">
+                                <h3 class="text-sm font-black uppercase tracking-widest text-slate-800 border-b pb-2">Practice History</h3>
+                                <div id="historyList" class="space-y-3 max-h-60 overflow-y-auto pr-2 custom-scrollbar flex flex-col">
+                                    <p id="historyPlaceholder" class="text-xs text-slate-400 italic">No sessions saved yet.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="insightSection" class="bg-amber-50 p-8 rounded-[2rem] border border-amber-200 shadow-sm space-y-8 h-fit">
+                            <div>
+                                <h3 class="text-lg font-black text-amber-900 uppercase tracking-tight mb-4 border-b border-amber-200 pb-2">Pedagogical Insights</h3>
+                                <div id="insightPart1" class="space-y-4 text-sm leading-relaxed text-amber-950"></div>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-black text-amber-900 uppercase tracking-tight mb-4 border-b border-amber-200 pb-2">Vocabulary & Collocations</h3>
+                                <div id="insightPart2" class="grid grid-cols-1 gap-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center pt-10 no-print border-t">
+                        <button id="downloadPdfBtn" class="px-12 py-5 bg-slate-900 hover:bg-black text-white rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-2xl flex items-center gap-3 transition-all active:scale-95">
+                            <span id="pdfBtnText">Download Full Coaching Report</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "AIzaSyDlO0gwOUe-jtn1HpVtF23Mgr4bdtCDPj8";
+        let audioCtx, recorder, chunks = [], isRecording = false;
+        let currentOptions = [], selectedIndex = 0;
+        let urls = { raw: null, ai: {}, practice: {} };
+        let activeAudio = null;
+        let correctedFileName = "Correction";
+        let history = [];
+        let recordingCounter = 0;
+
+        const el = {
+            initBtn: document.getElementById('initBtn'),
+            setupView: document.getElementById('setupView'),
+            mainView: document.getElementById('mainView'),
+            recordBtn: document.getElementById('recordBtn'),
+            recordIcon: document.getElementById('recordIcon'),
+            statusIndicator: document.getElementById('statusIndicator'),
+            practiceBtn: document.getElementById('practiceBtn'),
+            practiceIcon: document.getElementById('practiceIcon'),
+            shadowBtn: document.getElementById('shadowBtn'),
+            shadowIcon: document.getElementById('shadowIcon'),
+            downloadPdfBtn: document.getElementById('downloadPdfBtn'),
+            insightPart1: document.getElementById('insightPart1'),
+            insightPart2: document.getElementById('insightPart2'),
+            optionsGrid: document.getElementById('optionsGrid'),
+            historyList: document.getElementById('historyList'),
+            historyPlaceholder: document.getElementById('historyPlaceholder'),
+            visualizer: document.getElementById('visualizer'),
+            practiceVisualizer: document.getElementById('practiceVisualizer'),
+            originalTranscript: document.getElementById('originalTranscript'),
+            activeStyleText: document.getElementById('activeStyleText'),
+            pdfBtnText: document.getElementById('pdfBtnText')
+        };
+
+        const icons = {
+            mic: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3-3z" />',
+            stop: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />'
+        };
+
+        let analyser, dataArray, animationId;
+        const ctx = el.visualizer.getContext('2d');
+        const pCtx = el.practiceVisualizer.getContext('2d');
+
+        el.initBtn.onclick = async () => {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                stream.getTracks().forEach(t => t.stop());
+                el.setupView.classList.add('hidden');
+                el.mainView.classList.remove('hidden');
+                
+                [el.visualizer, el.practiceVisualizer].forEach(canvas => {
+                    canvas.width = canvas.offsetWidth;
+                    canvas.height = canvas.offsetHeight;
+                });
+            } catch (e) { alert("Microphone access is required."); }
+        };
+
+        function drawVisualizer(canvasCtx, canvasEl, color) {
+            animationId = requestAnimationFrame(() => drawVisualizer(canvasCtx, canvasEl, color));
+            analyser.getByteFrequencyData(dataArray);
+            canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+            const barWidth = (canvasEl.width / dataArray.length) * 2.5;
+            let x = 0;
+            for(let i=0; i<dataArray.length; i++) {
+                let h = (dataArray[i] / 255) * canvasEl.height;
+                let grad = canvasCtx.createLinearGradient(0, canvasEl.height, 0, 0);
+                grad.addColorStop(0, color); grad.addColorStop(1, '#ffffff');
+                canvasCtx.fillStyle = grad;
+                canvasCtx.fillRect(x, (canvasEl.height - h)/2, barWidth - 2, h);
+                x += barWidth;
+            }
+        }
+
+        async function handleRecord(type) {
+            if (isRecording) { 
+                recorder.stop(); 
+                if (activeAudio) activeAudio.pause();
+                cancelAnimationFrame(animationId); 
+                return; 
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                if (audioCtx.state === 'suspended') await audioCtx.resume();
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 128;
+                audioCtx.createMediaStreamSource(stream).connect(analyser);
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+                if (type === 'raw') drawVisualizer(ctx, el.visualizer, '#e11d48');
+                else drawVisualizer(pCtx, el.practiceVisualizer, '#6366f1');
+
+                chunks = [];
+                recorder = new MediaRecorder(stream);
+                
+                recorder.ondataavailable = e => chunks.push(e.data);
+                recorder.onstop = async () => {
+                    stream.getTracks().forEach(t => t.stop());
+                    const blob = new Blob(chunks, { type: 'audio/webm' });
+                    const buffer = await audioCtx.decodeAudioData(await blob.arrayBuffer());
+                    const wav = bufferToWav(buffer);
+                    const url = URL.createObjectURL(wav);
+                    
+                    if (type === 'raw') { 
+                        urls.raw = url; 
+                        analyzeAudio(await blobToBase64(wav)); 
+                    } else { 
+                        saveToHistory(url, type === 'shadow' ? 'Shadow' : 'Aloud'); 
+                    }
+                    isRecording = false;
+                    toggleBtnStyle(type, false);
+                };
+
+                if (type === 'shadow') {
+                    const aiUrl = await getAIWav(selectedIndex);
+                    activeAudio = new Audio(aiUrl);
+                    activeAudio.play();
+                }
+                recorder.start();
+                isRecording = true;
+                toggleBtnStyle(type, true);
+            } catch (e) { console.error(e); }
+        }
+
+        el.recordBtn.onclick = () => handleRecord('raw');
+        el.practiceBtn.onclick = () => handleRecord('practice');
+        el.shadowBtn.onclick = () => handleRecord('shadow');
+
+        function toggleBtnStyle(type, active) {
+            if (type === 'raw') {
+                el.recordBtn.classList.toggle('recording-pulse', active);
+                el.recordIcon.innerHTML = active ? icons.stop : icons.mic;
+            } else if (type === 'practice') {
+                el.practiceBtn.classList.toggle('recording-pulse', active);
+                el.practiceIcon.innerHTML = active ? icons.stop : icons.mic;
+            } else if (type === 'shadow') {
+                el.shadowBtn.classList.toggle('recording-pulse', active);
+                el.shadowIcon.innerHTML = active ? icons.stop : icons.mic;
+            }
+        }
+
+        async function callGemini(payload, retryCount = 0) {
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('API Error');
+                return await res.json();
+            } catch (e) {
+                if (retryCount < 5) {
+                    const delay = Math.pow(2, retryCount) * 1000;
+                    await new Promise(r => setTimeout(r, delay));
+                    return callGemini(payload, retryCount + 1);
+                }
+                throw e;
+            }
+        }
+
+        async function analyzeAudio(b64) {
+            el.statusIndicator.classList.remove('hidden');
+            try {
+                const payload = {
+                    contents: [{ 
+                        parts: [
+                            { text: `System Persona: Expert Canadian Spoken Fluency Coach.
+                            Academic Standards: You MUST base your analysis and styles on 'Oxford Intermediate', 'English Grammar in Use', and 'Speak Now 4'.
+                            
+                            Instructions:
+                            1. Transcribe the user audio.
+                            2. Provide EXACTLY 10 Shadow Styles.
+                            3. Styles must reflect the pedagogical progression of these textbooks (e.g., Speak Now 4 functional language, Grammar in Use correctness, Oxford vocabulary).
+                            
+                            Shadow Style Categories:
+                            1. 'Basic Correct (Neutral)': Fix grammar based on Grammar in Use rules.
+                            2. 'Very Simple (A2-B1)': Use Oxford Intermediate restricted vocabulary/structures.
+                            3. 'Formal Presentation': Oxford-level academic/formal spoken English.
+                            4. 'Natural Native-Like': Natural Canadian phrasing.
+                            5. 'Slang Mode (Casual Spoken)': Everyday informal idioms found in Speak Now 4.
+                            6. 'Clear & Natural (Everyday English)': High-frequency vocabulary focus.
+                            7. 'Friendly & Conversational': Warm social interaction (Speak Now 4 social cues).
+                            8. 'Concise & Direct': Functional language for quick communication.
+                            9. 'Grammar Focus (Explained)': Corrects a specific grammar error and briefly names the rule from English Grammar in Use.
+                            10. 'Workplace Professional': Business communication from Speak Now 4 Unit 8-10.
+                            
+                            Markup: Use <b> stressed syllables </b> for phonetic guidance.
+                            JSON Output Schema: { transcription: string, fileNaming: string, styles:[{id: string, label: string, text: string}], insight1:{grammar: string, collocation: string}, insight2:[{phrase: string, meaning: string}] }` }, 
+                            { inlineData: { mimeType: "audio/wav", data: b64 } }
+                        ] 
+                    }],
+                    generationConfig: { responseMimeType: "application/json" }
+                };
+
+                const data = await callGemini(payload);
+                const json = JSON.parse(data.candidates[0].content.parts[0].text);
+
+                el.originalTranscript.innerText = `"${json.transcription}"`;
+                currentOptions = json.styles || [];
+                correctedFileName = json.fileNaming || "Correction";
+                
+                el.insightPart1.innerHTML = `
+                    <div class="bg-white p-4 rounded-xl border border-amber-100 shadow-sm">
+                        <p class="font-black text-[10px] text-amber-600 mb-1 uppercase tracking-wider">Grammar Logic (Grammar in Use)</p>
+                        <p class="text-sm">${json.insight1?.grammar || "N/A"}</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-amber-100 shadow-sm">
+                        <p class="font-black text-[10px] text-amber-600 mb-1 uppercase tracking-wider">Natural Usage (Oxford/Speak Now)</p>
+                        <p class="text-sm">${json.insight1?.collocation || "N/A"}</p>
+                    </div>`;
+                
+                el.insightPart2.innerHTML = (json.insight2 || []).map(s => `
+                    <div class="bg-white p-3 rounded-lg border border-amber-100 flex gap-2 text-xs">
+                        <span class="font-bold text-amber-900 shrink-0">${s.phrase}:</span>
+                        <span class="text-amber-700">${s.meaning}</span>
+                    </div>`).join('');
+                
+                renderOptions(); 
+                selectStyle(0);
+                document.getElementById('analysisContainer').classList.remove('hidden');
+                document.getElementById('analysisContainer').scrollIntoView({ behavior: 'smooth' });
+            } catch (e) { 
+                console.error(e);
+                el.originalTranscript.innerText = "The system encountered an error. Please check your connection and retry.";
+            } finally { el.statusIndicator.classList.add('hidden'); }
+        }
+
+        function renderOptions() {
+            el.optionsGrid.innerHTML = currentOptions.map((opt, i) => `
+                <div onclick="selectStyle(${i})" class="style-card bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-4 ${i === selectedIndex ? 'active' : ''}">
+                    <div class="space-y-1 flex-1">
+                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">${opt.label}</span>
+                        <p class="text-sm font-medium text-slate-700 leading-relaxed">${opt.text}</p>
+                    </div>
+                    <div class="flex gap-2 no-print">
+                        <button onclick="downloadAIStyle(${i}, event)" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-400" title="Download AI Wav">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        </button>
+                        <button onclick="playVoice(${i}, event)" class="p-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-400 hover:text-red-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
+                        </button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function selectStyle(i) { 
+            selectedIndex = i; 
+            renderOptions(); 
+            el.activeStyleText.innerHTML = currentOptions[i].text; 
+        }
+
+        async function callTTS(payload, retryCount = 0) {
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`, {
+                    method: 'POST', 
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('TTS Error');
+                return await res.json();
+            } catch (e) {
+                if (retryCount < 5) {
+                    const delay = Math.pow(2, retryCount) * 1000;
+                    await new Promise(r => setTimeout(r, delay));
+                    return callTTS(payload, retryCount + 1);
+                }
+                throw e;
+            }
+        }
+
+        async function getAIWav(i) {
+            if (urls.ai[i]) return urls.ai[i];
+            const cleanText = currentOptions[i].text.replace(/<[^>]*>/g, '');
+            const payload = { 
+                contents: [{ parts: [{ text: cleanText }] }], 
+                generationConfig: { 
+                    responseModalities: ["AUDIO"], 
+                    speechConfig: { 
+                        voiceConfig: { 
+                            prebuiltVoiceConfig: { voiceName: "Puck" } 
+                        } 
+                    } 
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+            const result = await callTTS(payload);
+            const wavBlob = pcmToWav(result.candidates[0].content.parts[0].inlineData.data, 24000);
+            urls.ai[i] = URL.createObjectURL(wavBlob);
+            return urls.ai[i];
+        }
+
+        async function playVoice(i, e) { 
+            if(e) e.stopPropagation(); 
+            if(activeAudio) activeAudio.pause(); 
+            const url = await getAIWav(i); 
+            activeAudio = new Audio(url); 
+            activeAudio.play(); 
+        }
+
+        async function downloadAIStyle(i, e) {
+            if(e) e.stopPropagation();
+            const url = await getAIWav(i);
+            downloadAudioFile(url, `AI_${currentOptions[i].label.replace(/\s+/g, '_')}`);
+        }
+
+        function saveToHistory(url, label) {
+            recordingCounter++;
+            history.push({ id: recordingCounter, label: label, style: currentOptions[selectedIndex]?.label || "Original", url: url });
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (history.length > 0) el.historyPlaceholder.classList.add('hidden');
+            el.historyList.innerHTML = history.map(item => `
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
+                    <div class="truncate pr-4 flex-1">
+                        <p class="text-[9px] font-black text-red-500 uppercase tracking-widest">${item.label} ${item.id}</p>
+                        <p class="text-[10px] text-slate-500 italic truncate">${item.style}</p>
+                    </div>
+                    <div class="flex gap-1">
+                        <button onclick="downloadAudioFile('${item.url}', 'Recording_${item.id}')" class="p-2 text-slate-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg></button>
+                        <button onclick="new Audio('${item.url}').play()" class="p-2 text-slate-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /></svg></button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function downloadAudioFile(url, name) { 
+            const a = document.createElement('a'); 
+            a.href = url; 
+            a.download = `${name}.wav`; 
+            a.click(); 
+        }
+
+        el.downloadPdfBtn.onclick = async () => {
+            el.pdfBtnText.innerText = "Preparing Report...";
+            const area = document.getElementById('capture-area');
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            
+            const clone = area.cloneNode(true);
+            clone.classList.add('pdf-mode');
+            document.body.appendChild(clone);
+            clone.querySelectorAll('.no-print').forEach(n => n.remove());
+
+            try {
+                const canvas = await html2canvas(clone, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    windowWidth: 800
+                });
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                const imgProps = pdf.getImageProperties(imgData);
+                const pdfImgHeight = (imgProps.height * pageWidth) / imgProps.width;
+                
+                let heightLeft = pdfImgHeight;
+                let position = 0;
+
+                pdf.addImage(imgData, 'JPEG', 0, position, pageWidth, pdfImgHeight);
+                heightLeft -= pageHeight;
+
+                while (heightLeft >= 0) {
+                    position = heightLeft - pdfImgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', 0, position, pageWidth, pdfImgHeight);
+                    heightLeft -= pageHeight;
+                }
+
+                pdf.save(`Coaching_Report_${correctedFileName.replace(/\s+/g, '_')}.pdf`);
+            } catch (err) {
+                console.error("PDF generation error:", err);
+            } finally {
+                document.body.removeChild(clone);
+                el.pdfBtnText.innerText = "Download Full Coaching Report";
+            }
+        };
+
+        async function blobToBase64(blob) { 
+            return new Promise(r => { 
+                const reader = new FileReader(); 
+                reader.onloadend = () => r(reader.result.split(',')[1]); 
+                reader.readAsDataURL(blob); 
+            }); 
+        }
+        
+        function bufferToWav(abuffer) {
+            let numOfChan = abuffer.numberOfChannels, length = abuffer.length * numOfChan * 2 + 44, buffer = new ArrayBuffer(length), view = new DataView(buffer), pos = 0;
+            const set32 = d => { view.setUint32(pos, d, true); pos += 4; };
+            const set16 = d => { view.setUint16(pos, d, true); pos += 2; };
+            set32(0x46464952); set32(length - 8); set32(0x45564157); set32(0x20746d66); set32(16); set16(1); set16(numOfChan); set32(abuffer.sampleRate); set32(abuffer.sampleRate * 2 * numOfChan); set16(numOfChan * 2); set16(16); set32(0x61746164); set32(length - pos - 4);
+            for (let i = 0; i < abuffer.length; i++) { 
+                for (let ch = 0; ch < numOfChan; ch++) { 
+                    let s = Math.max(-1, Math.min(1, abuffer.getChannelData(ch)[i])); 
+                    view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true); pos += 2; 
+                } 
+            }
+            return new Blob([buffer], { type: "audio/wav" });
+        }
+        
+        function pcmToWav(b64, rate) {
+            const b = atob(b64); 
+            const buffer = new ArrayBuffer(b.length + 44); 
+            const v = new DataView(buffer);
+            const s = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+            s(0, 'RIFF'); v.setUint32(4, 32 + b.length, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, b.length, true);
+            for (let i = 0; i < b.length; i++) v.setUint8(44 + i, b.charCodeAt(i));
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+    </script>
+</body>
+</html>
